@@ -308,11 +308,18 @@ function renderJoin() {
     const name = String(new FormData(e.target).get('name') || '').trim();
     const err = app.querySelector('#join-error');
     if (!name) { err.innerHTML = '<div class="error-box">Type your name first.</div>'; return; }
-    if (!session.game) { err.innerHTML = '<div class="error-box">That game code isn\'t running. Check the big screen.</div>'; return; }
     app.querySelector('#join').disabled = true;
+    // The game may still be loading if they tap Join very quickly, so give it a few seconds.
+    for (let i = 0; i < 20 && !session.game; i++) await new Promise(r => setTimeout(r, 250));
+    if (!session.game) {
+      err.innerHTML = '<div class="error-box">That game code isn\'t running. Check the big screen.</div>';
+      app.querySelector('#join').disabled = false;
+      return;
+    }
     try {
       await joinSession(code, { id: playerId, name });
       localStorage.setItem(`${PLAYER_KEY}-name`, name);
+      if (!joined) { joined = true; mounted = ''; renderPlayer(); }
     } catch {
       err.innerHTML = '<div class="error-box">Could not join. Check the game code and try again.</div>';
       app.querySelector('#join').disabled = false;
